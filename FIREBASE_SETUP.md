@@ -1,21 +1,17 @@
-# Firebase setup for MyHealth Tracker
+# Firebase setup — историческа конфигурация и предпазни мерки
 
-The public GitHub Pages app currently stores health data in the browser. This repository includes a **draft** Firestore access policy, not an activated cloud backend.
+**Обновено 2026-12-05, source v0.104.** Това не е инструкция за активиране на production. Предишното описание (локален-only прототип и nested users/{uid}/profiles) вече не съответства на кода.
 
-## Intended data model
-- Firebase Authentication: Google sign-in and/or email.
-- `users/{uid}`: account metadata (avoid medical data here).
-- `users/{uid}/profiles/{profileId}`: one independent health profile per person.
-- `users/{uid}/profiles/{profileId}/records/{recordId}`: lab and other medical records for that profile.
+- index.html има Firebase web SDK 11.10.0, Google popup sign-in, директен Firestore клиент и cloud sync. Наличен MyHealth Firebase проект е посочен във web config. Текущи deployment, database location, IAM, billing и Rules не са проверени в конзола.
+- Реални paths според кода: `users/{uid}` (profileIds index), `profiles/{profileId}` (ownerUid/members), `profiles/{profileId}/records/{recordId}` (dossier или condition).
+- firestore.rules е repo копие, не доказателство за deployed правила. То допуска всички членове да CRUD всички records на профила; не е подходящо за отделно разрешение за всяко досие.
+- Supabase JWT/storage диагностика е само за синтетични файлове; няма продукционен upload на оригинали.
 
-## Before enabling any uploads
-1. Create or select a Firebase project, enable Authentication and Firestore.
-2. Register `nedkoradev.github.io` as an authorized authentication domain.
-3. Deploy `firestore.rules` in Firebase and test unauthorized access using the Rules Playground or emulator.
-4. Implement sign-in, profile switching, per-profile read/write, error handling and explicit one-time migration from localStorage.
-5. Test with two different user accounts: neither must be able to read or write the other's data, including by guessing paths.
-6. Verify backup/export, account deletion, and recovery. Consider GDPR requirements and data retention before allowing real medical uploads.
+## Преди бъдеща реализация
 
-**Privacy:** Never commit health records, uploaded PDFs, credentials or private JSON backups to this public repository. The Firebase web configuration is not a secret, but Firestore security rules must be enforced on the server.
+1. Read-only проверка на текущ MyHealth project, location на Firestore, Auth authorized domains, deployed rules, identities, данни/резервни копия без извличане на медицинско съдържание; отделяне от другите продукти.
+2. Одобрение за всяка промяна на облак/Auth/IAM/rules. Ако проектът е подходящ, запази него и UID; ако не, опиши пренос с backup и explicit approval.
+3. Изолиран emulator и синтетични тестове, след това Cloud Run API с Firebase Admin SDK verification и dossier-specific grants. След валидиран cutover ограничаване на директните клиентски правила.
+4. Провери Firebase US Authentication processing, EU database location, DPA, GDPR основания, audit/backup/restore преди реална обработка.
 
-**Current status:** No cloud syncing is enabled. Existing local browser records remain untouched.
+Виж [контекст](PROJECT_CONTEXT.md), [модел](docs/DATA-MODEL.md), [сигурност](docs/SECURITY-PRIVACY.md), [тестове](docs/TESTING.md). Не публикувай токени, credentials, пациентски записи или архиви в repo.
